@@ -329,3 +329,28 @@ function StartChooser({ step, setStep, hasGame }) {
     </div>
   );
 }
+
+/* ==================== THEMA: SYSTEEM / LICHT / DONKER ==================== */
+
+function ThemePicker() {
+  const [mode, setMode] = useState(() => { try { return localStorage.getItem("jlhs-theme") || "system"; } catch (e) { return "system"; } });
+  const pick = (m) => {
+    setMode(m);
+    try { localStorage.setItem("jlhs-theme", m); } catch (e) {}
+    window.hsApplyTheme && window.hsApplyTheme(m);
+  };
+  const opts = [["system", "Systeem"], ["light", "Licht"], ["dark", "Donker"]];
+  return (
+    <div style={{ marginTop: 32, textAlign: "center" }}>
+      <div style={{ fontSize: 11, letterSpacing: 2, color: MUTED, textTransform: "uppercase", marginBottom: 8 }}>Weergave</div>
+      <div style={{ display: "inline-flex", border: `1px solid ${BORDER}`, borderRadius: 10, overflow: "hidden", background: SURFACE }}>
+        {opts.map(([id, label]) => (
+          <button key={id} onClick={() => pick(id)} style={{
+            padding: "8px 14px", border: "none", cursor: "pointer", fontFamily: SANS, fontSize: 13,
+            background: mode === id ? "var(--accent-soft)" : "transparent", color: mode === id ? "var(--amber-t)" : MUTED, fontWeight: mode === id ? 700 : 400,
+          }}>{label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
