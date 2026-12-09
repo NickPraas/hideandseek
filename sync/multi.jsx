@@ -124,7 +124,7 @@ function SeekerPending({ questions }) {
 }
 
 /* Hider: binnenkomende vragen met antwoordknoppen. */
-function HiderInbox({ questions, onAnswer }) {
+function HiderInbox({ questions, onAnswer, code }) {
   const open = questions.filter((q) => !q.answer);
   const now = useServerNow();
   if (!open.length) return null;
@@ -141,7 +141,13 @@ function HiderInbox({ questions, onAnswer }) {
             <div style={{ fontSize: 17, fontWeight: 700, color: "#fff" }}>{q.label}{q.mi ? <span style={{ fontSize: 13, color: MUTED, fontWeight: 400 }}> · {fmtKm(miToKm(q.mi))}</span> : null}</div>
             <div style={{ fontSize: 12, color: "#64748b", fontStyle: "italic", margin: "4px 0 10px" }}>{meta.fmt?.replace("___", q.label)}</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {[...meta.ans, VETO_ANS].map((a) => (
+              {[...meta.ans, VETO_ANS].map((a) => q.cat === "photo" && a === meta.ans[0] && code ? (
+                <PhotoButton key={a} label="📷 Foto sturen" color={meta.color} onPhoto={async (data) => {
+                  const id = await SYNC.savePhoto(code, data);
+                  await SYNC.updateQuestion(code, q.key, { photoId: id });
+                  onAnswer(q, a);
+                }} />
+              ) : (
                 <button key={a} onClick={() => onAnswer(q, a)} style={{
                   padding: "10px 14px", borderRadius: 8, cursor: "pointer", fontFamily: SANS, fontSize: 14,
                   border: `1px solid ${a === VETO_ANS ? BORDER : meta.color}`, background: a === VETO_ANS ? "transparent" : meta.color + "18",
@@ -335,6 +341,7 @@ function LogView({ entries, empty }) {
               <div style={{ fontSize: 11, color: meta.color, letterSpacing: 1 }}>{meta.label?.toUpperCase()}</div>
               <div style={{ fontSize: 15, color: TEXT }}>{e.label}{e.mi ? <span style={{ color: "#475569", fontSize: 12 }}> · {fmtKm(miToKm(e.mi))}</span> : null}</div>
               <div style={{ fontSize: 13, color: e.answer ? "#cbd5e1" : "#93c5fd", marginTop: 2 }}>{e.answer ? <>→ <b>{e.answer}</b></> : "wacht op antwoord…"}</div>
+              {e.photoId && e.photoCode ? <div style={{ marginTop: 6 }}><PhotoThumb code={e.photoCode} id={e.photoId} /></div> : null}
             </div>
           </div>
         );
@@ -513,4 +520,167 @@ function ClockStrip({ clock, role }) {
         React.createElement("span", { style: { fontFamily: MONO, fontSize: 22, fontWeight: 700, color: view.paused ? "var(--muted)" : "var(--strong)" } }, time),
         React.createElement("span", { style: { fontSize: 11, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis" } }, hint))),
     React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, buttons));
+}
+
+// ---------- Gespeelde kaarten van de hider bij de seeker ----------
+function usePlays(code) {
+  const [plays, setPlays] = React.useState([]);
+  React.useEffect(() => (code && SYNC && SYNC.onPlays ? SYNC.onPlays(code, setPlays) : undefined), [code]);
+  return plays;
+}
+const PLAY_COLOR = { curse: "#f87171", powerup: "#60a5fa" };
+function SeekerPlays({ code }) {
+  const plays = usePlays(code);
+  const now = useServerNow();
+  const seenCount = React.useRef(null);
+  const unseen = plays.filter((p) => !p.seen);
+  React.useEffect(() => {
+    if (seenCount.current !== null && unseen.length > seenCount.current && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    seenCount.current = unseen.length;
+  }, [unseen.length]);
+  const active = plays.filter((p) => p.seen && !p.done && p.type === "curse");
+  if (!code || (!unseen.length && !active.length)) return null;
+  const mins = (p) => (p.playedAt ? Math.max(0, Math.floor((now - p.playedAt) / 60000)) : 0);
+  return (
+    <div style={{ padding: "8px 16px", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
+      {unseen.map((p) => {
+        const col = PLAY_COLOR[p.type] || "#94a3b8";
+        return (
+          <div key={p.key} style={{ border: `1px solid ${col}`, background: col + "14", borderRadius: 12, padding: 12, marginBottom: 8 }}>
+            <div style={{ fontSize: 10, letterSpacing: 2, color: col, fontWeight: 700 }}>
+              {p.type === "curse" ? "CURSE GESPEELD" : "POWERUP GESPEELD"} DOOR DE HIDER
+            </div>
+            <div style={{ fontSize: 17, fontWeight: 700, color: "var(--strong)", margin: "3px 0" }}>{p.name}</div>
+            <div style={{ fontSize: 13, color: "var(--soft)", lineHeight: 1.4 }}>{p.desc}</div>
+            <button onClick={() => SYNC.updatePlay(code, p.key, { seen: true })} style={{
+              marginTop: 10, padding: "8px 14px", borderRadius: 8, border: `1px solid ${col}`, background: col, color: "#0b0b12",
+              fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: SANS,
+            }}>Gezien</button>
+          </div>
+        );
+      })}
+      {active.map((p) => (
+        <div key={p.key} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "3px 0", color: "#f87171" }}>
+          <span style={{ flex: 1 }}>Curse actief: <b>{p.name}</b> <span style={{ color: "var(--muted)" }}>· {mins(p)} min geleden</span></span>
+          <PhotoButton small label="📷 Bewijs" color="#f87171" onPhoto={async (data) => {
+            const id = await SYNC.savePhoto(code, data);
+            await SYNC.updatePlay(code, p.key, { done: true, proofId: id, doneAt: Date.now() });
+          }} />
+          <button onClick={() => confirm("Curse afronden zonder foto?") && SYNC.updatePlay(code, p.key, { done: true, doneAt: Date.now() })} style={{
+            padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border)", background: "none", color: "var(--muted)",
+            fontSize: 12, cursor: "pointer", fontFamily: SANS,
+          }}>Klaar</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* Hider: status van gespeelde kaarten, met fotobewijs van de seeker bij curses. */
+function HiderPlayStatus({ code }) {
+  const plays = usePlays(code);
+  if (!code || !plays.length) return null;
+  const recent = plays.slice(-3).reverse();
+  return (
+    <div style={{ padding: "6px 16px 8px", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
+      {recent.map((p) => (
+        <div key={p.key} style={{ fontSize: 12, color: "var(--muted)", padding: "3px 0" }}>
+          <div>
+            <b style={{ color: PLAY_COLOR[p.type] || "var(--text)" }}>{p.name}</b>{" · "}
+            {p.type === "curse"
+              ? p.done ? (p.proofId ? "✓ uitgevoerd, met bewijs:" : "✓ uitgevoerd (zonder foto)") : p.seen ? "seeker is bezig…" : "nog niet gezien door seeker"
+              : p.seen ? "✓ gezien door seeker" : "nog niet gezien door seeker"}
+          </div>
+          {p.proofId ? <div style={{ marginTop: 4 }}><PhotoThumb code={code} id={p.proofId} size={90} /></div> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------- Foto's: maken, verkleinen, tonen ----------
+function compressImage(file, max = 1024, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Foto kan niet gelezen worden")); };
+    img.src = url;
+  });
+}
+function PhotoButton({ label, color, onPhoto, small }) {
+  const [busy, setBusy] = React.useState(false);
+  const input = React.useRef(null);
+  const pick = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    setBusy(true);
+    try { await onPhoto(await compressImage(f)); }
+    catch (err) { alert("Foto versturen lukt niet. Probeer het opnieuw."); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <input ref={input} type="file" accept="image/*" capture="environment" onChange={pick} style={{ display: "none" }} />
+      <button disabled={busy} onClick={() => input.current && input.current.click()} style={{
+        padding: small ? "4px 10px" : "10px 14px", borderRadius: small ? 6 : 8, cursor: "pointer", fontFamily: SANS, fontSize: small ? 12 : 14,
+        border: `1px solid ${color}`, background: color + "18", color, fontWeight: 600, opacity: busy ? 0.6 : 1,
+      }}>{busy ? "Versturen…" : label}</button>
+    </>
+  );
+}
+const photoCache = {};
+function PhotoThumb({ code, id, size = 120 }) {
+  const [src, setSrc] = React.useState(photoCache[id] || null);
+  const [open, setOpen] = React.useState(false);
+  const [err, setErr] = React.useState(false);
+  React.useEffect(() => {
+    if (src || !code || !id) return;
+    let off = false;
+    SYNC.getPhoto(code, id).then((d) => { if (!off && d) { photoCache[id] = d; setSrc(d); } }).catch(() => !off && setErr(true));
+    return () => { off = true; };
+  }, [code, id]);
+  if (err) return <span style={{ fontSize: 12, color: "var(--muted)" }}>Foto laden lukt niet</span>;
+  if (!src) return <span style={{ fontSize: 12, color: "var(--muted)" }}>Foto laden…</span>;
+  return (
+    <>
+      <img src={src} alt="" onClick={() => setOpen(true)} style={{ ...(size > 150 ? { width: "100%", maxWidth: 360, height: "auto" } : { width: size, height: size, objectFit: "cover" }), borderRadius: 8, cursor: "zoom-in", display: "block", border: "1px solid var(--border)" }} />
+      {open && (
+        <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.88)", zIndex: 3000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <img src={src} alt="" style={{ maxWidth: "100%", maxHeight: "100%", borderRadius: 8 }} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/* Seeker: nieuwe foto's van de hider (Photo-vragen) springen in beeld. */
+function SeekerPhotoInbox({ code, questions }) {
+  const [seen, setSeen] = usePersisted("seeker:photoSeen", {});
+  const fresh = (questions || []).filter((q) => q.photoId && q.answer && !seen[q.key]);
+  if (!code || !fresh.length) return null;
+  return (
+    <div style={{ padding: "8px 16px", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
+      {fresh.map((q) => (
+        <div key={q.key} style={{ border: "1px solid #f472b6", background: "#f472b614", borderRadius: 12, padding: 12, marginBottom: 8 }}>
+          <div style={{ fontSize: 10, letterSpacing: 2, color: "#f472b6", fontWeight: 700 }}>FOTO VAN DE HIDER</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: "var(--strong)", margin: "3px 0 8px" }}>{q.label}</div>
+          <PhotoThumb code={code} id={q.photoId} size={220} />
+          <button onClick={() => setSeen((s) => ({ ...s, [q.key]: true }))} style={{
+            display: "block", marginTop: 10, padding: "8px 14px", borderRadius: 8, border: "1px solid #f472b6", background: "#f472b6", color: "#0b0b12",
+            fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: SANS,
+          }}>Gezien (staat ook in het logboek)</button>
+        </div>
+      ))}
+    </div>
+  );
 }

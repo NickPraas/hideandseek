@@ -97,13 +97,17 @@ function SeekerPending({ questions }) {
   if (!open.length) return null;
   return /* @__PURE__ */ React.createElement("div", { style: { padding: "8px 16px", borderBottom: `1px solid ${BORDER}`, background: "#3b82f60d" } }, open.map((q) => /* @__PURE__ */ React.createElement("div", { key: q.key, style: { fontSize: 13, color: "#93c5fd", padding: "3px 0", display: "flex", gap: 8, alignItems: "center" } }, /* @__PURE__ */ React.createElement("span", { className: "hs-pulse", style: { width: 8, height: 8, borderRadius: "50%", background: "#3b82f6", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, "Wacht op antwoord: ", /* @__PURE__ */ React.createElement("b", null, CAT_META[q.cat]?.label, " \xB7 ", q.label)), /* @__PURE__ */ React.createElement(AnswerTimer, { q, now }))));
 }
-function HiderInbox({ questions, onAnswer }) {
+function HiderInbox({ questions, onAnswer, code }) {
   const open = questions.filter((q) => !q.answer);
   const now = useServerNow();
   if (!open.length) return null;
   return /* @__PURE__ */ React.createElement("div", { style: { padding: "12px 16px", borderBottom: `1px solid ${BORDER}`, background: "#f59e0b0d" } }, open.map((q) => {
     const meta = CAT_META[q.cat] || { color: "#94a3b8", ans: [] };
-    return /* @__PURE__ */ React.createElement("div", { key: q.key, style: { ...card, borderColor: meta.color + "80", marginBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 10, letterSpacing: 2, color: meta.color } }, "NIEUWE VRAAG \xB7 ", meta.label?.toUpperCase()), /* @__PURE__ */ React.createElement(AnswerTimer, { q, now, big: true })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 17, fontWeight: 700, color: "#fff" } }, q.label, q.mi ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: MUTED, fontWeight: 400 } }, " \xB7 ", fmtKm(miToKm(q.mi))) : null), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "#64748b", fontStyle: "italic", margin: "4px 0 10px" } }, meta.fmt?.replace("___", q.label)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, [...meta.ans, VETO_ANS].map((a) => /* @__PURE__ */ React.createElement("button", { key: a, onClick: () => onAnswer(q, a), style: {
+    return /* @__PURE__ */ React.createElement("div", { key: q.key, style: { ...card, borderColor: meta.color + "80", marginBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 10, letterSpacing: 2, color: meta.color } }, "NIEUWE VRAAG \xB7 ", meta.label?.toUpperCase()), /* @__PURE__ */ React.createElement(AnswerTimer, { q, now, big: true })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 17, fontWeight: 700, color: "#fff" } }, q.label, q.mi ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: MUTED, fontWeight: 400 } }, " \xB7 ", fmtKm(miToKm(q.mi))) : null), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "#64748b", fontStyle: "italic", margin: "4px 0 10px" } }, meta.fmt?.replace("___", q.label)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, [...meta.ans, VETO_ANS].map((a) => q.cat === "photo" && a === meta.ans[0] && code ? /* @__PURE__ */ React.createElement(PhotoButton, { key: a, label: "\u{1F4F7} Foto sturen", color: meta.color, onPhoto: async (data) => {
+      const id = await SYNC.savePhoto(code, data);
+      await SYNC.updateQuestion(code, q.key, { photoId: id });
+      onAnswer(q, a);
+    } }) : /* @__PURE__ */ React.createElement("button", { key: a, onClick: () => onAnswer(q, a), style: {
       padding: "10px 14px",
       borderRadius: 8,
       cursor: "pointer",
@@ -256,7 +260,7 @@ function LogView({ entries, empty }) {
   const list = [...entries || []].sort((a, b) => (b.t || 0) - (a.t || 0));
   return /* @__PURE__ */ React.createElement("div", { style: { padding: "12px 16px 24px" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, letterSpacing: 2, color: MUTED, textTransform: "uppercase", marginBottom: 10 } }, "Logboek \xB7 ", list.length, " ", list.length === 1 ? "vraag" : "vragen"), !list.length && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "36px 0", color: DIMMER, fontSize: 14 } }, empty || "Nog geen vragen gesteld."), list.map((e, i) => {
     const meta = CAT_META[e.cat] || { color: "#94a3b8", label: e.cat };
-    return /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", gap: 12, padding: "10px 0", borderBottom: `1px solid ${BORDER}` } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: MONO, fontSize: 12, color: "#475569", width: 40, flexShrink: 0, paddingTop: 2 } }, fmtClock(e.t)), /* @__PURE__ */ React.createElement("div", { style: { width: 3, borderRadius: 2, background: meta.color, flexShrink: 0 } }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: meta.color, letterSpacing: 1 } }, meta.label?.toUpperCase()), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15, color: TEXT } }, e.label, e.mi ? /* @__PURE__ */ React.createElement("span", { style: { color: "#475569", fontSize: 12 } }, " \xB7 ", fmtKm(miToKm(e.mi))) : null), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: e.answer ? "#cbd5e1" : "#93c5fd", marginTop: 2 } }, e.answer ? /* @__PURE__ */ React.createElement(React.Fragment, null, "\u2192 ", /* @__PURE__ */ React.createElement("b", null, e.answer)) : "wacht op antwoord\u2026")));
+    return /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", gap: 12, padding: "10px 0", borderBottom: `1px solid ${BORDER}` } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: MONO, fontSize: 12, color: "#475569", width: 40, flexShrink: 0, paddingTop: 2 } }, fmtClock(e.t)), /* @__PURE__ */ React.createElement("div", { style: { width: 3, borderRadius: 2, background: meta.color, flexShrink: 0 } }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: meta.color, letterSpacing: 1 } }, meta.label?.toUpperCase()), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15, color: TEXT } }, e.label, e.mi ? /* @__PURE__ */ React.createElement("span", { style: { color: "#475569", fontSize: 12 } }, " \xB7 ", fmtKm(miToKm(e.mi))) : null), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: e.answer ? "#cbd5e1" : "#93c5fd", marginTop: 2 } }, e.answer ? /* @__PURE__ */ React.createElement(React.Fragment, null, "\u2192 ", /* @__PURE__ */ React.createElement("b", null, e.answer)) : "wacht op antwoord\u2026"), e.photoId && e.photoCode ? /* @__PURE__ */ React.createElement("div", { style: { marginTop: 6 } }, /* @__PURE__ */ React.createElement(PhotoThumb, { code: e.photoCode, id: e.photoId })) : null));
   }));
 }
 function StartChooser({ step, setStep, hasGame }) {
@@ -447,4 +451,144 @@ function ClockStrip({ clock, role }) {
     ),
     React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, buttons)
   );
+}
+function usePlays(code) {
+  const [plays, setPlays] = React.useState([]);
+  React.useEffect(() => code && SYNC && SYNC.onPlays ? SYNC.onPlays(code, setPlays) : void 0, [code]);
+  return plays;
+}
+const PLAY_COLOR = { curse: "#f87171", powerup: "#60a5fa" };
+function SeekerPlays({ code }) {
+  const plays = usePlays(code);
+  const now = useServerNow();
+  const seenCount = React.useRef(null);
+  const unseen = plays.filter((p) => !p.seen);
+  React.useEffect(() => {
+    if (seenCount.current !== null && unseen.length > seenCount.current && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    seenCount.current = unseen.length;
+  }, [unseen.length]);
+  const active = plays.filter((p) => p.seen && !p.done && p.type === "curse");
+  if (!code || !unseen.length && !active.length) return null;
+  const mins = (p) => p.playedAt ? Math.max(0, Math.floor((now - p.playedAt) / 6e4)) : 0;
+  return /* @__PURE__ */ React.createElement("div", { style: { padding: "8px 16px", borderBottom: "1px solid var(--border)", flexShrink: 0 } }, unseen.map((p) => {
+    const col = PLAY_COLOR[p.type] || "#94a3b8";
+    return /* @__PURE__ */ React.createElement("div", { key: p.key, style: { border: `1px solid ${col}`, background: col + "14", borderRadius: 12, padding: 12, marginBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, letterSpacing: 2, color: col, fontWeight: 700 } }, p.type === "curse" ? "CURSE GESPEELD" : "POWERUP GESPEELD", " DOOR DE HIDER"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 17, fontWeight: 700, color: "var(--strong)", margin: "3px 0" } }, p.name), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: "var(--soft)", lineHeight: 1.4 } }, p.desc), /* @__PURE__ */ React.createElement("button", { onClick: () => SYNC.updatePlay(code, p.key, { seen: true }), style: {
+      marginTop: 10,
+      padding: "8px 14px",
+      borderRadius: 8,
+      border: `1px solid ${col}`,
+      background: col,
+      color: "#0b0b12",
+      fontWeight: 700,
+      fontSize: 13,
+      cursor: "pointer",
+      fontFamily: SANS
+    } }, "Gezien"));
+  }), active.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.key, style: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "3px 0", color: "#f87171" } }, /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, "Curse actief: ", /* @__PURE__ */ React.createElement("b", null, p.name), " ", /* @__PURE__ */ React.createElement("span", { style: { color: "var(--muted)" } }, "\xB7 ", mins(p), " min geleden")), /* @__PURE__ */ React.createElement(PhotoButton, { small: true, label: "\u{1F4F7} Bewijs", color: "#f87171", onPhoto: async (data) => {
+    const id = await SYNC.savePhoto(code, data);
+    await SYNC.updatePlay(code, p.key, { done: true, proofId: id, doneAt: Date.now() });
+  } }), /* @__PURE__ */ React.createElement("button", { onClick: () => confirm("Curse afronden zonder foto?") && SYNC.updatePlay(code, p.key, { done: true, doneAt: Date.now() }), style: {
+    padding: "4px 10px",
+    borderRadius: 6,
+    border: "1px solid var(--border)",
+    background: "none",
+    color: "var(--muted)",
+    fontSize: 12,
+    cursor: "pointer",
+    fontFamily: SANS
+  } }, "Klaar"))));
+}
+function HiderPlayStatus({ code }) {
+  const plays = usePlays(code);
+  if (!code || !plays.length) return null;
+  const recent = plays.slice(-3).reverse();
+  return /* @__PURE__ */ React.createElement("div", { style: { padding: "6px 16px 8px", borderBottom: "1px solid var(--border)", flexShrink: 0 } }, recent.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.key, style: { fontSize: 12, color: "var(--muted)", padding: "3px 0" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", { style: { color: PLAY_COLOR[p.type] || "var(--text)" } }, p.name), " \xB7 ", p.type === "curse" ? p.done ? p.proofId ? "\u2713 uitgevoerd, met bewijs:" : "\u2713 uitgevoerd (zonder foto)" : p.seen ? "seeker is bezig\u2026" : "nog niet gezien door seeker" : p.seen ? "\u2713 gezien door seeker" : "nog niet gezien door seeker"), p.proofId ? /* @__PURE__ */ React.createElement("div", { style: { marginTop: 4 } }, /* @__PURE__ */ React.createElement(PhotoThumb, { code, id: p.proofId, size: 90 })) : null)));
+}
+function compressImage(file, max = 1024, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Foto kan niet gelezen worden"));
+    };
+    img.src = url;
+  });
+}
+function PhotoButton({ label, color, onPhoto, small }) {
+  const [busy, setBusy] = React.useState(false);
+  const input = React.useRef(null);
+  const pick = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    setBusy(true);
+    try {
+      await onPhoto(await compressImage(f));
+    } catch (err) {
+      alert("Foto versturen lukt niet. Probeer het opnieuw.");
+    }
+    setBusy(false);
+  };
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("input", { ref: input, type: "file", accept: "image/*", capture: "environment", onChange: pick, style: { display: "none" } }), /* @__PURE__ */ React.createElement("button", { disabled: busy, onClick: () => input.current && input.current.click(), style: {
+    padding: small ? "4px 10px" : "10px 14px",
+    borderRadius: small ? 6 : 8,
+    cursor: "pointer",
+    fontFamily: SANS,
+    fontSize: small ? 12 : 14,
+    border: `1px solid ${color}`,
+    background: color + "18",
+    color,
+    fontWeight: 600,
+    opacity: busy ? 0.6 : 1
+  } }, busy ? "Versturen\u2026" : label));
+}
+const photoCache = {};
+function PhotoThumb({ code, id, size = 120 }) {
+  const [src, setSrc] = React.useState(photoCache[id] || null);
+  const [open, setOpen] = React.useState(false);
+  const [err, setErr] = React.useState(false);
+  React.useEffect(() => {
+    if (src || !code || !id) return;
+    let off = false;
+    SYNC.getPhoto(code, id).then((d) => {
+      if (!off && d) {
+        photoCache[id] = d;
+        setSrc(d);
+      }
+    }).catch(() => !off && setErr(true));
+    return () => {
+      off = true;
+    };
+  }, [code, id]);
+  if (err) return /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--muted)" } }, "Foto laden lukt niet");
+  if (!src) return /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "var(--muted)" } }, "Foto laden\u2026");
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("img", { src, alt: "", onClick: () => setOpen(true), style: { ...size > 150 ? { width: "100%", maxWidth: 360, height: "auto" } : { width: size, height: size, objectFit: "cover" }, borderRadius: 8, cursor: "zoom-in", display: "block", border: "1px solid var(--border)" } }), open && /* @__PURE__ */ React.createElement("div", { onClick: () => setOpen(false), style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.88)", zIndex: 3e3, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } }, /* @__PURE__ */ React.createElement("img", { src, alt: "", style: { maxWidth: "100%", maxHeight: "100%", borderRadius: 8 } })));
+}
+function SeekerPhotoInbox({ code, questions }) {
+  const [seen, setSeen] = usePersisted("seeker:photoSeen", {});
+  const fresh = (questions || []).filter((q) => q.photoId && q.answer && !seen[q.key]);
+  if (!code || !fresh.length) return null;
+  return /* @__PURE__ */ React.createElement("div", { style: { padding: "8px 16px", borderBottom: "1px solid var(--border)", flexShrink: 0 } }, fresh.map((q) => /* @__PURE__ */ React.createElement("div", { key: q.key, style: { border: "1px solid #f472b6", background: "#f472b614", borderRadius: 12, padding: 12, marginBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, letterSpacing: 2, color: "#f472b6", fontWeight: 700 } }, "FOTO VAN DE HIDER"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15, fontWeight: 700, color: "var(--strong)", margin: "3px 0 8px" } }, q.label), /* @__PURE__ */ React.createElement(PhotoThumb, { code, id: q.photoId, size: 220 }), /* @__PURE__ */ React.createElement("button", { onClick: () => setSeen((s) => ({ ...s, [q.key]: true })), style: {
+    display: "block",
+    marginTop: 10,
+    padding: "8px 14px",
+    borderRadius: 8,
+    border: "1px solid #f472b6",
+    background: "#f472b6",
+    color: "#0b0b12",
+    fontWeight: 700,
+    fontSize: 13,
+    cursor: "pointer",
+    fontFamily: SANS
+  } }, "Gezien (staat ook in het logboek)"))));
 }
