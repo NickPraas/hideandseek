@@ -75,3 +75,36 @@ export function onClock(code, cb) {
 export function onServerOffset(cb) {
   return onValue(ref(getDb(), ".info/serverTimeOffset"), (s) => cb(s.val() || 0));
 }
+
+// Door de hider gespeelde kaarten (curses en powerups), zodat de seeker ze meteen ziet.
+export async function playCard(code, card) {
+  const r = push(g(code, "plays"));
+  await set(r, { ...card, playedAt: serverTimestamp(), seen: false, done: false });
+  return r.key;
+}
+export function updatePlay(code, key, patch) {
+  return update(g(code, `plays/${key}`), patch);
+}
+export function onPlays(code, cb) {
+  return onValue(g(code, "plays"), (s) => {
+    const v = s.val() || {};
+    cb(Object.entries(v).map(([key, p]) => ({ key, ...p })).sort((a, b) => (a.playedAt || 0) - (b.playedAt || 0)));
+  });
+}
+
+// Foto's (verkleind, als data-URL) apart opgeslagen, zodat lijsten licht blijven.
+export async function savePhoto(code, dataUrl) {
+  const r = push(g(code, "photos"));
+  await set(r, { d: dataUrl, t: serverTimestamp() });
+  return r.key;
+}
+export async function getPhoto(code, id) {
+  const snap = await Promise.race([
+    get(g(code, `photos/${id}`)),
+    new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 20000)),
+  ]);
+  return snap.exists() ? snap.val().d : null;
+}
+export function updateQuestion(code, key, patch) {
+  return update(g(code, `questions/${key}`), patch);
+}

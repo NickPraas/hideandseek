@@ -18,5 +18,6 @@ Seeker en hider zijn gekoppeld via Firebase Realtime Database (project `hideands
 - `sync/patch.py` – bouwt `index.html` uit `sync/index.base.html` + de twee bovenstaande
 - `sync/ui_patch.py` – daarna: tabbalk, logboek, startkeuze (`python3 sync/ui_patch.py index.html`)
 - `sync/clock_patch.py` – daarna: gedeelde spelklok met fases (`python3 sync/clock_patch.py index.html`)
+- `sync/cards_patch.py` – daarna: gespeelde curses/powerups live naar de seeker, fotobewijs bij curses, foto's bij Photo-vragen
 - `sync/theme_patch.py` – als laatste: licht/donker thema (volgt systeem, of eigen keuze op het startscherm) (`python3 sync/theme_patch.py index.html`)
 - Databaseregels: alleen wie een spelcode (10 tekens) kent, kan bij dat spel.
