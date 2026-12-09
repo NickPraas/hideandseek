@@ -3465,7 +3465,8 @@ function applyBtn(on, color) {
 function SetupScreen({
   game,
   onStart,
-  onResume
+  onResume,
+  onEnd
 }) {
   const [size, setSize] = usePersisted("setup:size", "M");
   const [area, setArea] = usePersisted("setup:area", "");
@@ -3563,7 +3564,21 @@ function SetupScreen({
       cursor: "pointer",
       fontFamily: SANS
     }
-  }, "Doorgaan")), game && React.createElement("div", {
+  }, "Doorgaan"), React.createElement("button", {
+    onClick: onEnd,
+    style: {
+      width: "100%",
+      marginTop: 8,
+      padding: 11,
+      borderRadius: 10,
+      border: "1px solid #ef444460",
+      background: "transparent",
+      color: "#f87171",
+      fontSize: 14,
+      cursor: "pointer",
+      fontFamily: SANS
+    }
+  }, "Spel be\u00ebindigen")), game && React.createElement("div", {
     style: {
       ...label,
       marginBottom: 14,
@@ -4567,6 +4582,18 @@ function HiderScreen({
 function App() {
   const [game, setGame] = usePersisted("game", null);
   const [screen, setScreen] = usePersisted("screen", "setup");
+  const endGame = () => {
+    if (!confirm("Spel be\u00ebindigen? De vragen, kaarten, timer en kaarttekeningen van dit spel worden gewist.")) return;
+    const keepSetup = {
+      size: store.get("setup:size", "M"),
+      area: store.get("setup:area", "")
+    };
+    store.clearAll();
+    store.set("setup:size", keepSetup.size);
+    store.set("setup:area", keepSetup.area);
+    setGame(null);
+    setScreen("setup");
+  };
   const start = (mode, size, area) => {
     if (game && !confirm("Er loopt al een spel. Een nieuw spel wist de vragen, kaarten, timer en kaarttekeningen. Doorgaan?")) return;
     const keepSetup = {
@@ -4597,7 +4624,8 @@ function App() {
   return React.createElement(SetupScreen, {
     game: game,
     onStart: start,
-    onResume: () => setScreen(game.mode)
+    onResume: () => setScreen(game.mode),
+    onEnd: endGame
   });
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App, null));
