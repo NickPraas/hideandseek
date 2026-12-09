@@ -1,6 +1,6 @@
 /* Service worker: laat de app openen zonder bereik en bewaart bekeken kaarttegels.
    Verhoog VERSION bij elke nieuwe index.html, dan halen telefoons de nieuwe versie op. */
-const VERSION = "v5";
+const VERSION = "v6";
 const APP_CACHE = "hs-app-" + VERSION;
 const TILE_CACHE = "hs-tiles";
 const DATA_CACHE = "hs-data";
@@ -31,7 +31,7 @@ async function networkFirst(req) {
   const c = await caches.open(APP_CACHE);
   try {
     const res = await Promise.race([
-      fetch(req),
+      fetch(req, { cache: "no-cache" }), // altijd bij GitHub checken of er een nieuwe versie is
       new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 5000)),
     ]);
     if (res.ok) c.put(req, res.clone()).catch(() => {});
