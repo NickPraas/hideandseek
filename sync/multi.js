@@ -249,3 +249,31 @@ function StartChooser({ step, setStep, hasGame }) {
   } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 16, fontWeight: 700, color: step === id ? color : "#fff" } }, title), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "#64748b", marginTop: 4, lineHeight: 1.4 } }, sub));
   return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 22 } }, hasGame && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, letterSpacing: 2, color: DIMMER, textTransform: "uppercase", marginBottom: 10 } }, "Of begin opnieuw"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10 } }, opt("new", "Nieuw spel", "Kies grootte, gebied en je rol", "#f59e0b"), opt("join", "Meedoen", "Met de code van de seeker", "#34d399")));
 }
+function ThemePicker() {
+  const [mode, setMode] = useState(() => {
+    try {
+      return localStorage.getItem("jlhs-theme") || "system";
+    } catch (e) {
+      return "system";
+    }
+  });
+  const pick = (m) => {
+    setMode(m);
+    try {
+      localStorage.setItem("jlhs-theme", m);
+    } catch (e) {
+    }
+    window.hsApplyTheme && window.hsApplyTheme(m);
+  };
+  const opts = [["system", "Systeem"], ["light", "Licht"], ["dark", "Donker"]];
+  return /* @__PURE__ */ React.createElement("div", { style: { marginTop: 32, textAlign: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, letterSpacing: 2, color: MUTED, textTransform: "uppercase", marginBottom: 8 } }, "Weergave"), /* @__PURE__ */ React.createElement("div", { style: { display: "inline-flex", border: `1px solid ${BORDER}`, borderRadius: 10, overflow: "hidden", background: SURFACE } }, opts.map(([id, label]) => /* @__PURE__ */ React.createElement("button", { key: id, onClick: () => pick(id), style: {
+    padding: "8px 14px",
+    border: "none",
+    cursor: "pointer",
+    fontFamily: SANS,
+    fontSize: 13,
+    background: mode === id ? "var(--accent-soft)" : "transparent",
+    color: mode === id ? "var(--amber-t)" : MUTED,
+    fontWeight: mode === id ? 700 : 400
+  } }, label))));
+}
