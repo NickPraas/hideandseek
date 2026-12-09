@@ -21,7 +21,7 @@ function CodeBadge({ code, connected }) {
     React.Fragment,
     null,
     /* @__PURE__ */ React.createElement("button", { onClick: () => setOpen(true), title: "Spelcode", style: {
-      padding: "7px 9px",
+      padding: "6px 8px",
       borderRadius: 8,
       border: `1px solid ${connected ? "#34d39960" : "#ef444460"}`,
       background: "transparent",
@@ -99,7 +99,7 @@ function ago(t) {
   if (s < 3600) return `${Math.round(s / 60)} min geleden`;
   return `${Math.round(s / 3600)} uur geleden`;
 }
-function SeekerTracker({ code, onClose }) {
+function SeekerTracker({ code, onClose, embedded }) {
   const divRef = useRef(null), mapRef = useRef(null), lyr = useRef({});
   const [loc, setLoc] = useState(null);
   const [me, setMe] = useState(null);
@@ -165,7 +165,7 @@ function SeekerTracker({ code, onClose }) {
     followRef.current = true;
     if (loc) mapRef.current?.setView([loc.lat, loc.lng], Math.max(mapRef.current.getZoom(), 13));
   };
-  return /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 1300, background: APP_BG, display: "flex", flexDirection: "column", fontFamily: SANS } }, /* @__PURE__ */ React.createElement("div", { style: { padding: "12px 16px", borderBottom: `1px solid ${BORDER}`, display: "flex", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { background: "none", border: "none", color: MUTED, fontSize: 22, cursor: "pointer", padding: "0 4px" } }, "\u2190"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, color: "#fff", fontWeight: 600 } }, "Waar is de seeker?"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: stale ? "#f87171" : "#64748b" } }, loc ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Bijgewerkt ", ago(loc.t), dist != null ? ` \xB7 ${fmtKm(dist)} van jou` : "", stale ? " \xB7 seeker heeft de app misschien dicht" : "") : "Nog geen positie ontvangen"))), /* @__PURE__ */ React.createElement("div", { style: { position: "relative", flex: 1 } }, /* @__PURE__ */ React.createElement("div", { ref: divRef, style: { position: "absolute", inset: 0 } }), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", right: 10, bottom: "calc(16px + env(safe-area-inset-bottom))", zIndex: 500, display: "flex", flexDirection: "column", gap: 6 } }, /* @__PURE__ */ React.createElement("button", { onClick: follow, style: { ...chip(false, "#3b82f6"), background: "rgba(10,10,20,0.9)", color: "#93c5fd" } }, "Volg seeker"), /* @__PURE__ */ React.createElement("button", { onClick: showBoth, style: { ...chip(false, "#f59e0b"), background: "rgba(10,10,20,0.9)", color: "#fbbf24" } }, "Toon ons allebei"))));
+  return /* @__PURE__ */ React.createElement("div", { style: embedded ? { flex: 1, minHeight: 0, background: APP_BG, display: "flex", flexDirection: "column", fontFamily: SANS } : { position: "fixed", inset: 0, zIndex: 1300, background: APP_BG, display: "flex", flexDirection: "column", fontFamily: SANS } }, /* @__PURE__ */ React.createElement("div", { style: { padding: "10px 16px", borderBottom: `1px solid ${BORDER}`, display: "flex", alignItems: "center", gap: 10 } }, !embedded && /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: { background: "none", border: "none", color: MUTED, fontSize: 22, cursor: "pointer", padding: "0 4px" } }, "\u2190"), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, color: "#fff", fontWeight: 600 } }, "Waar is de seeker?"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: stale ? "#f87171" : "#64748b" } }, loc ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Bijgewerkt ", ago(loc.t), dist != null ? ` \xB7 ${fmtKm(dist)} van jou` : "", stale ? " \xB7 seeker heeft de app misschien dicht" : "") : "Nog geen positie ontvangen"))), /* @__PURE__ */ React.createElement("div", { style: { position: "relative", flex: 1 } }, /* @__PURE__ */ React.createElement("div", { ref: divRef, style: { position: "absolute", inset: 0 } }), /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", right: 10, bottom: "calc(16px + env(safe-area-inset-bottom))", zIndex: 500, display: "flex", flexDirection: "column", gap: 6 } }, /* @__PURE__ */ React.createElement("button", { onClick: follow, style: { ...chip(false, "#3b82f6"), background: "rgba(10,10,20,0.9)", color: "#93c5fd" } }, "Volg seeker"), /* @__PURE__ */ React.createElement("button", { onClick: showBoth, style: { ...chip(false, "#f59e0b"), background: "rgba(10,10,20,0.9)", color: "#fbbf24" } }, "Toon ons allebei"))));
 }
 function JoinBox({ onJoin }) {
   const [code, setCode] = useState(() => {
@@ -203,4 +203,49 @@ function JoinBox({ onJoin }) {
 }
 function MultiToggle({ on, setOn }) {
   return /* @__PURE__ */ React.createElement("button", { onClick: () => setOn(!on), style: { marginTop: 12, width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 10, border: `1px solid ${on ? "#34d39960" : BORDER}`, background: on ? "#34d39910" : "transparent", color: TEXT, cursor: "pointer", fontFamily: SANS, textAlign: "left" } }, /* @__PURE__ */ React.createElement("span", { style: { width: 20, height: 20, borderRadius: 5, border: `2px solid ${on ? "#34d399" : DIMMER}`, background: on ? "#34d399" : "transparent", color: "#000", fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 } }, on ? "\u2713" : ""), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, fontWeight: 600 } }, "Samen spelen"), /* @__PURE__ */ React.createElement("span", { style: { display: "block", fontSize: 11, color: "#64748b", marginTop: 1 } }, "Als seeker krijg je een spelcode; de hider ziet je positie en jullie vragen gaan live heen en weer.")));
+}
+function TabBar({ tabs, active, onChange }) {
+  return /* @__PURE__ */ React.createElement("div", { style: { position: "sticky", bottom: 0, zIndex: 1250, display: "flex", background: "#0d0d17f2", borderTop: `1px solid ${BORDER}`, paddingBottom: "env(safe-area-inset-bottom)", backdropFilter: "blur(8px)", flexShrink: 0 } }, tabs.map((t) => {
+    const on = t.id === active;
+    return /* @__PURE__ */ React.createElement("button", { key: t.id, onClick: () => onChange(t.id), style: {
+      flex: 1,
+      padding: "8px 4px 9px",
+      background: "none",
+      border: "none",
+      cursor: "pointer",
+      fontFamily: SANS,
+      color: on ? t.color : "#64748b",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      gap: 3,
+      position: "relative"
+    } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 19, lineHeight: 1, filter: on ? "none" : "grayscale(1) opacity(.7)" } }, t.icon), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, fontWeight: on ? 700 : 500 } }, t.label), on && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: 0, left: "30%", right: "30%", height: 2, borderRadius: 2, background: t.color } }), t.badge > 0 && /* @__PURE__ */ React.createElement("span", { style: { position: "absolute", top: 4, left: "calc(50% + 8px)", minWidth: 17, height: 17, borderRadius: 9, background: "#ef4444", color: "#fff", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px" } }, t.badge));
+  }));
+}
+function fmtClock(t) {
+  if (!t) return "";
+  const d = new Date(t);
+  return d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+}
+function LogView({ entries, empty }) {
+  const list = [...entries || []].sort((a, b) => (b.t || 0) - (a.t || 0));
+  return /* @__PURE__ */ React.createElement("div", { style: { padding: "12px 16px 24px" } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, letterSpacing: 2, color: MUTED, textTransform: "uppercase", marginBottom: 10 } }, "Logboek \xB7 ", list.length, " ", list.length === 1 ? "vraag" : "vragen"), !list.length && /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", padding: "36px 0", color: DIMMER, fontSize: 14 } }, empty || "Nog geen vragen gesteld."), list.map((e, i) => {
+    const meta = CAT_META[e.cat] || { color: "#94a3b8", label: e.cat };
+    return /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", gap: 12, padding: "10px 0", borderBottom: `1px solid ${BORDER}` } }, /* @__PURE__ */ React.createElement("div", { style: { fontFamily: MONO, fontSize: 12, color: "#475569", width: 40, flexShrink: 0, paddingTop: 2 } }, fmtClock(e.t)), /* @__PURE__ */ React.createElement("div", { style: { width: 3, borderRadius: 2, background: meta.color, flexShrink: 0 } }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: meta.color, letterSpacing: 1 } }, meta.label?.toUpperCase()), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 15, color: TEXT } }, e.label, e.mi ? /* @__PURE__ */ React.createElement("span", { style: { color: "#475569", fontSize: 12 } }, " \xB7 ", fmtKm(miToKm(e.mi))) : null), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, color: e.answer ? "#cbd5e1" : "#93c5fd", marginTop: 2 } }, e.answer ? /* @__PURE__ */ React.createElement(React.Fragment, null, "\u2192 ", /* @__PURE__ */ React.createElement("b", null, e.answer)) : "wacht op antwoord\u2026")));
+  }));
+}
+function StartChooser({ step, setStep, hasGame }) {
+  const opt = (id, title, sub, color) => /* @__PURE__ */ React.createElement("button", { onClick: () => setStep(step === id ? null : id), style: {
+    flex: 1,
+    padding: "16px 12px",
+    borderRadius: 14,
+    cursor: "pointer",
+    fontFamily: SANS,
+    textAlign: "left",
+    border: `1px solid ${step === id ? color : BORDER}`,
+    background: step === id ? color + "14" : SURFACE,
+    color: TEXT
+  } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 16, fontWeight: 700, color: step === id ? color : "#fff" } }, title), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "#64748b", marginTop: 4, lineHeight: 1.4 } }, sub));
+  return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 22 } }, hasGame && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, letterSpacing: 2, color: DIMMER, textTransform: "uppercase", marginBottom: 10 } }, "Of begin opnieuw"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10 } }, opt("new", "Nieuw spel", "Kies grootte, gebied en je rol", "#f59e0b"), opt("join", "Meedoen", "Met de code van de seeker", "#34d399")));
 }

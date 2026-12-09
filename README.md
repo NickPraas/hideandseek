@@ -16,4 +16,5 @@ Seeker en hider zijn gekoppeld via Firebase Realtime Database (project `hideands
 - `sync/sync.js` – Firebase-koppeling, gebundeld met esbuild tot een los script (`window.HSSync`)
 - `sync/multi.jsx` – schermonderdelen (spelcode, vragen-inbox, seeker-tracker)
 - `sync/patch.py` – bouwt `index.html` uit `sync/index.base.html` + de twee bovenstaande
+- `sync/ui_patch.py` – daarna: tabbalk, logboek, startkeuze (`python3 sync/ui_patch.py index.html`)
 - Databaseregels: alleen wie een spelcode (10 tekens) kent, kan bij dat spel.

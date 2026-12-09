@@ -1,6 +1,6 @@
 /* Service worker: laat de app openen zonder bereik en bewaart bekeken kaarttegels.
    Verhoog VERSION bij elke nieuwe index.html, dan halen telefoons de nieuwe versie op. */
-const VERSION = "v3";
+const VERSION = "v4";
 const APP_CACHE = "hs-app-" + VERSION;
 const TILE_CACHE = "hs-tiles";
 const DATA_CACHE = "hs-data";
