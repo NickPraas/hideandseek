@@ -10,3 +10,10 @@ De app opent dan schermvullend met eigen icoon en start ook zonder bereik. Kaart
 
 ## Nieuwe versie uitbrengen
 Vervang `index.html` en verhoog `VERSION` bovenin `sw.js` (bv. `v1` → `v2`), anders blijven geïnstalleerde telefoons de oude versie tonen.
+
+## Samen spelen (Firebase)
+Seeker en hider zijn gekoppeld via Firebase Realtime Database (project `hideandseek-dfb7b`).
+- `sync/sync.js` – Firebase-koppeling, gebundeld met esbuild tot een los script (`window.HSSync`)
+- `sync/multi.jsx` – schermonderdelen (spelcode, vragen-inbox, seeker-tracker)
+- `sync/patch.py` – bouwt `index.html` uit `sync/index.base.html` + de twee bovenstaande
+- Databaseregels: alleen wie een spelcode (10 tekens) kent, kan bij dat spel.
