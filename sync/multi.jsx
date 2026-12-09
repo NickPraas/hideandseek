@@ -78,15 +78,45 @@ function useShareLocation(code) {
 const LOC_LABEL = { on: "📍 gedeeld", starting: "📍 zoeken…", denied: "📍 geweigerd", error: "📍 geen GPS", unsupported: "📍 geen GPS" };
 
 /* Seeker: vragen die nog op antwoord wachten. */
+/* Antwoordtijd volgens de regels: 5 min, Photo 10 min (groot spel 20 min). */
+function answerLimit(cat) {
+  const size = (store.get("game", null) || {}).size;
+  return cat === "photo" ? (size === "L" ? 20 : 10) * 60 : 5 * 60;
+}
+function useServerNow() {
+  const [offset, setOffset] = React.useState(0);
+  const [, tick] = React.useState(0);
+  React.useEffect(() => (SYNC && SYNC.onServerOffset ? SYNC.onServerOffset(setOffset) : undefined), []);
+  React.useEffect(() => {
+    const id = setInterval(() => tick((x) => x + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return Date.now() + offset;
+}
+function AnswerTimer({ q, now, big }) {
+  if (!q.askedAt) return null;
+  const left = answerLimit(q.cat) - Math.floor((now - q.askedAt) / 1000);
+  const late = left < 0;
+  const warn = !late && left <= 60;
+  const color = late ? "#ef4444" : warn ? "#f59e0b" : "#94a3b8";
+  return (
+    <span style={{ fontFamily: MONO, fontSize: big ? 15 : 12, fontWeight: 700, color, whiteSpace: "nowrap" }}>
+      {late ? "te laat +" + fmt(-left) : "nog " + fmt(left)}
+    </span>
+  );
+}
+
 function SeekerPending({ questions }) {
   const open = questions.filter((q) => !q.answer);
+  const now = useServerNow();
   if (!open.length) return null;
   return (
     <div style={{ padding: "8px 16px", borderBottom: `1px solid ${BORDER}`, background: "#3b82f60d" }}>
       {open.map((q) => (
         <div key={q.key} style={{ fontSize: 13, color: "#93c5fd", padding: "3px 0", display: "flex", gap: 8, alignItems: "center" }}>
           <span className="hs-pulse" style={{ width: 8, height: 8, borderRadius: "50%", background: "#3b82f6", flexShrink: 0 }} />
-          <span>Wacht op antwoord: <b>{CAT_META[q.cat]?.label} · {q.label}</b></span>
+          <span style={{ flex: 1 }}>Wacht op antwoord: <b>{CAT_META[q.cat]?.label} · {q.label}</b></span>
+          <AnswerTimer q={q} now={now} />
         </div>
       ))}
     </div>
@@ -96,6 +126,7 @@ function SeekerPending({ questions }) {
 /* Hider: binnenkomende vragen met antwoordknoppen. */
 function HiderInbox({ questions, onAnswer }) {
   const open = questions.filter((q) => !q.answer);
+  const now = useServerNow();
   if (!open.length) return null;
   return (
     <div style={{ padding: "12px 16px", borderBottom: `1px solid ${BORDER}`, background: "#f59e0b0d" }}>
@@ -103,7 +134,10 @@ function HiderInbox({ questions, onAnswer }) {
         const meta = CAT_META[q.cat] || { color: "#94a3b8", ans: [] };
         return (
           <div key={q.key} style={{ ...card, borderColor: meta.color + "80", marginBottom: 8 }}>
-            <div style={{ fontSize: 10, letterSpacing: 2, color: meta.color, marginBottom: 4 }}>NIEUWE VRAAG · {meta.label?.toUpperCase()}</div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+              <span style={{ fontSize: 10, letterSpacing: 2, color: meta.color }}>NIEUWE VRAAG · {meta.label?.toUpperCase()}</span>
+              <AnswerTimer q={q} now={now} big />
+            </div>
             <div style={{ fontSize: 17, fontWeight: 700, color: "#fff" }}>{q.label}{q.mi ? <span style={{ fontSize: 13, color: MUTED, fontWeight: 400 }}> · {fmtKm(miToKm(q.mi))}</span> : null}</div>
             <div style={{ fontSize: 12, color: "#64748b", fontStyle: "italic", margin: "4px 0 10px" }}>{meta.fmt?.replace("___", q.label)}</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

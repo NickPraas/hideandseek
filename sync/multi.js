@@ -69,17 +69,41 @@ function useShareLocation(code) {
   return status;
 }
 const LOC_LABEL = { on: "\u{1F4CD} gedeeld", starting: "\u{1F4CD} zoeken\u2026", denied: "\u{1F4CD} geweigerd", error: "\u{1F4CD} geen GPS", unsupported: "\u{1F4CD} geen GPS" };
+function answerLimit(cat) {
+  const size = (store.get("game", null) || {}).size;
+  return cat === "photo" ? (size === "L" ? 20 : 10) * 60 : 5 * 60;
+}
+function useServerNow() {
+  const [offset, setOffset] = React.useState(0);
+  const [, tick] = React.useState(0);
+  React.useEffect(() => SYNC && SYNC.onServerOffset ? SYNC.onServerOffset(setOffset) : void 0, []);
+  React.useEffect(() => {
+    const id = setInterval(() => tick((x) => x + 1), 1e3);
+    return () => clearInterval(id);
+  }, []);
+  return Date.now() + offset;
+}
+function AnswerTimer({ q, now, big }) {
+  if (!q.askedAt) return null;
+  const left = answerLimit(q.cat) - Math.floor((now - q.askedAt) / 1e3);
+  const late = left < 0;
+  const warn = !late && left <= 60;
+  const color = late ? "#ef4444" : warn ? "#f59e0b" : "#94a3b8";
+  return /* @__PURE__ */ React.createElement("span", { style: { fontFamily: MONO, fontSize: big ? 15 : 12, fontWeight: 700, color, whiteSpace: "nowrap" } }, late ? "te laat +" + fmt(-left) : "nog " + fmt(left));
+}
 function SeekerPending({ questions }) {
   const open = questions.filter((q) => !q.answer);
+  const now = useServerNow();
   if (!open.length) return null;
-  return /* @__PURE__ */ React.createElement("div", { style: { padding: "8px 16px", borderBottom: `1px solid ${BORDER}`, background: "#3b82f60d" } }, open.map((q) => /* @__PURE__ */ React.createElement("div", { key: q.key, style: { fontSize: 13, color: "#93c5fd", padding: "3px 0", display: "flex", gap: 8, alignItems: "center" } }, /* @__PURE__ */ React.createElement("span", { className: "hs-pulse", style: { width: 8, height: 8, borderRadius: "50%", background: "#3b82f6", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("span", null, "Wacht op antwoord: ", /* @__PURE__ */ React.createElement("b", null, CAT_META[q.cat]?.label, " \xB7 ", q.label)))));
+  return /* @__PURE__ */ React.createElement("div", { style: { padding: "8px 16px", borderBottom: `1px solid ${BORDER}`, background: "#3b82f60d" } }, open.map((q) => /* @__PURE__ */ React.createElement("div", { key: q.key, style: { fontSize: 13, color: "#93c5fd", padding: "3px 0", display: "flex", gap: 8, alignItems: "center" } }, /* @__PURE__ */ React.createElement("span", { className: "hs-pulse", style: { width: 8, height: 8, borderRadius: "50%", background: "#3b82f6", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("span", { style: { flex: 1 } }, "Wacht op antwoord: ", /* @__PURE__ */ React.createElement("b", null, CAT_META[q.cat]?.label, " \xB7 ", q.label)), /* @__PURE__ */ React.createElement(AnswerTimer, { q, now }))));
 }
 function HiderInbox({ questions, onAnswer }) {
   const open = questions.filter((q) => !q.answer);
+  const now = useServerNow();
   if (!open.length) return null;
   return /* @__PURE__ */ React.createElement("div", { style: { padding: "12px 16px", borderBottom: `1px solid ${BORDER}`, background: "#f59e0b0d" } }, open.map((q) => {
     const meta = CAT_META[q.cat] || { color: "#94a3b8", ans: [] };
-    return /* @__PURE__ */ React.createElement("div", { key: q.key, style: { ...card, borderColor: meta.color + "80", marginBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, letterSpacing: 2, color: meta.color, marginBottom: 4 } }, "NIEUWE VRAAG \xB7 ", meta.label?.toUpperCase()), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 17, fontWeight: 700, color: "#fff" } }, q.label, q.mi ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: MUTED, fontWeight: 400 } }, " \xB7 ", fmtKm(miToKm(q.mi))) : null), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "#64748b", fontStyle: "italic", margin: "4px 0 10px" } }, meta.fmt?.replace("___", q.label)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, [...meta.ans, VETO_ANS].map((a) => /* @__PURE__ */ React.createElement("button", { key: a, onClick: () => onAnswer(q, a), style: {
+    return /* @__PURE__ */ React.createElement("div", { key: q.key, style: { ...card, borderColor: meta.color + "80", marginBottom: 8 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 10, letterSpacing: 2, color: meta.color } }, "NIEUWE VRAAG \xB7 ", meta.label?.toUpperCase()), /* @__PURE__ */ React.createElement(AnswerTimer, { q, now, big: true })), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 17, fontWeight: 700, color: "#fff" } }, q.label, q.mi ? /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: MUTED, fontWeight: 400 } }, " \xB7 ", fmtKm(miToKm(q.mi))) : null), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "#64748b", fontStyle: "italic", margin: "4px 0 10px" } }, meta.fmt?.replace("___", q.label)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, [...meta.ans, VETO_ANS].map((a) => /* @__PURE__ */ React.createElement("button", { key: a, onClick: () => onAnswer(q, a), style: {
       padding: "10px 14px",
       borderRadius: 8,
       cursor: "pointer",
