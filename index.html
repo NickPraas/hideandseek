@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#09090f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Hide &amp; Seek">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Hide &amp; Seek · Spelhulp</title>
 <style>/* required styles */
 
@@ -4596,6 +4601,11 @@ function App() {
   });
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App, null));
+</script>
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+}
 </script>
 </body>
 </html>
