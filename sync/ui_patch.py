@@ -154,3 +154,26 @@ rep('''    on: multi,
 
 open(path, "w", encoding="utf-8").write(s)
 print("ui ok")
+
+# ---------- iPhone: ruimte voor de notch / camera-uitsparing ----------
+s = open(path, encoding="utf-8").read()
+rep('      padding: "36px 20px 40px"', '      padding: "calc(28px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))"')
+rep('''function Header({
+  onBack,
+  title,
+  sub,
+  children
+}) {
+  return React.createElement("div", {
+    style: {
+      padding: "12px 16px",''', '''function Header({
+  onBack,
+  title,
+  sub,
+  children
+}) {
+  return React.createElement("div", {
+    style: {
+      padding: "calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left))",''')
+open(path, "w", encoding="utf-8").write(s)
+print("notch ok")
