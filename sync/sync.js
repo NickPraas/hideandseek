@@ -63,3 +63,15 @@ export function onQuestions(code, cb) {
 export function onConnection(cb) {
   return onValue(ref(getDb(), ".info/connected"), (s) => cb(!!s.val()));
 }
+
+// Gedeelde spelklok: één object per spel, tijden in servertijd (ms).
+export function setClock(code, clock) {
+  return set(g(code, "clock"), clock);
+}
+export function onClock(code, cb) {
+  return onValue(g(code, "clock"), (s) => cb(s.val()));
+}
+// Verschil tussen de klok van deze telefoon en de server, zodat beide telefoons dezelfde tijd tonen.
+export function onServerOffset(cb) {
+  return onValue(ref(getDb(), ".info/serverTimeOffset"), (s) => cb(s.val() || 0));
+}

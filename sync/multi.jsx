@@ -354,3 +354,129 @@ function ThemePicker() {
     </div>
   );
 }
+
+// ---------- Gedeelde spelklok met fases ----------
+// clock = null (nog niet begonnen) of
+// { phase: "hiding"|"seeking"|"found", hideStart, hideSecs, seekStart, pauseAcc, pausedAt, endgame, foundAt }
+const HIDE_SECS = { S: 30 * 60, M: 60 * 60, L: 3 * 60 * 60 };
+
+function clockView(c, now) {
+  if (!c) return { phase: "ready" };
+  if (c.phase === "hiding") {
+    const left = c.hideSecs - Math.floor((now - c.hideStart) / 1000);
+    if (left > 0) return { phase: "hiding", left };
+    c = { ...c, phase: "seeking", seekStart: c.hideStart + c.hideSecs * 1000, pauseAcc: 0, pausedAt: null };
+  }
+  const until = c.phase === "found" ? c.foundAt : c.pausedAt || now;
+  const secs = Math.max(0, Math.floor((until - c.seekStart - (c.pauseAcc || 0)) / 1000));
+  return { phase: c.phase, secs, paused: !!c.pausedAt && c.phase === "seeking", endgame: !!c.endgame, solid: c };
+}
+
+function useGameClock(code, size) {
+  const [local, setLocal] = usePersisted("game:clock", null);
+  const [remote, setRemote] = React.useState(null);
+  const [offset, setOffset] = React.useState(0);
+  const [, tick] = React.useState(0);
+  React.useEffect(() => {
+    if (!code || !SYNC) return;
+    const a = SYNC.onClock(code, setRemote);
+    const b = SYNC.onServerOffset ? SYNC.onServerOffset(setOffset) : () => {};
+    return () => { a(); b(); };
+  }, [code]);
+  React.useEffect(() => {
+    const id = setInterval(() => tick((x) => x + 1), 500);
+    return () => clearInterval(id);
+  }, []);
+  const clock = code ? remote : local;
+  const now = Date.now() + offset;
+  const view = clockView(clock, now);
+  const write = (c) => {
+    if (code) SYNC.setClock(code, c).catch(() => alert("Klok bijwerken lukt niet. Controleer je verbinding."));
+    else setLocal(c);
+  };
+  // Trillen zodra de verstoptijd om is
+  const prevPhase = React.useRef(view.phase);
+  React.useEffect(() => {
+    if (prevPhase.current === "hiding" && view.phase === "seeking" && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+    prevPhase.current = view.phase;
+  }, [view.phase]);
+  const t = () => Date.now() + offset;
+  const actions = {
+    startHiding: () => write({ phase: "hiding", hideStart: t(), hideSecs: HIDE_SECS[size] || HIDE_SECS.M }),
+    startSeeking: () => write({ ...(clock || {}), phase: "seeking", seekStart: t(), pauseAcc: 0, pausedAt: null, endgame: false }),
+    togglePause: () => {
+      const c = view.solid;
+      if (c.pausedAt) write({ ...c, pauseAcc: (c.pauseAcc || 0) + (t() - c.pausedAt), pausedAt: null });
+      else write({ ...c, pausedAt: t() });
+    },
+    toggleEndgame: () => write({ ...view.solid, endgame: !view.solid.endgame }),
+    found: () => {
+      const c = view.solid;
+      const end = t();
+      write({ ...c, phase: "found", foundAt: end, pauseAcc: (c.pauseAcc || 0) + (c.pausedAt ? end - c.pausedAt : 0), pausedAt: null });
+    },
+    undoFound: () => write({ ...view.solid, phase: "seeking", foundAt: null }),
+    reset: () => write(null),
+  };
+  useWakeLock(view.phase === "hiding" || (view.phase === "seeking" && !view.paused));
+  return { view, actions, hideSecs: HIDE_SECS[size] || HIDE_SECS.M };
+}
+
+const PHASE_INFO = {
+  ready: { label: "Nog niet begonnen", color: "#94a3b8" },
+  hiding: { label: "Verstoptijd", color: "#f59e0b" },
+  seeking: { label: "Zoeken", color: "#34d399" },
+  found: { label: "Gevonden na", color: "#60a5fa" },
+};
+
+function ClockStrip({ clock, role }) {
+  const { view, actions, hideSecs } = clock;
+  const info = PHASE_INFO[view.phase];
+  const btn = (label, onClick, color, strong) =>
+    React.createElement("button", {
+      key: label,
+      onClick,
+      style: {
+        fontSize: 12, padding: "6px 10px", borderRadius: 8, cursor: "pointer", fontFamily: SANS, whiteSpace: "nowrap",
+        border: `1px solid ${color}`, background: strong ? color : "none", color: strong ? "#0b0b12" : color, fontWeight: strong ? 700 : 500,
+      },
+    }, label);
+  let time, hint, buttons = [];
+  if (view.phase === "ready") {
+    time = fmt(hideSecs);
+    hint = role === "hider" ? "Start als je vertrekt om je te verstoppen" : "Start als de hider vertrekt";
+    buttons = [btn("Start verstoppen", actions.startHiding, "#f59e0b", true)];
+  } else if (view.phase === "hiding") {
+    time = fmt(view.left);
+    hint = "Daarna start het zoeken vanzelf";
+    buttons = [btn("Nu zoeken", () => confirm("Verstoptijd nu stoppen en het zoeken starten?") && actions.startSeeking(), "#34d399")];
+  } else if (view.phase === "seeking") {
+    time = fmt(view.secs);
+    hint = view.paused ? "Gepauzeerd (bijv. Move)" : view.endgame ? "Eindspel: seekers in de verstopzone" : "Verstoptijd van de hider loopt";
+    buttons = [
+      btn(view.paused ? "Verder" : "Pauze", actions.togglePause, view.paused ? "#34d399" : "#94a3b8"),
+      btn(view.endgame ? "Eindspel ✓" : "Eindspel", actions.toggleEndgame, "#f472b6", view.endgame),
+      btn("Gevonden", () => confirm("Is de hider gevonden? De klok stopt.") && actions.found(), "#60a5fa", true),
+    ];
+  } else {
+    time = fmt(view.secs);
+    hint = "Dit is de score van de hider";
+    buttons = [
+      btn("Toch niet", actions.undoFound, "#94a3b8"),
+      btn("Nieuwe ronde", () => confirm("Klok terugzetten voor een nieuwe ronde?") && actions.reset(), "#f59e0b"),
+    ];
+  }
+  return React.createElement("div", {
+    style: {
+      display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "8px 16px",
+      borderBottom: "1px solid var(--border)", background: "var(--surface)", flexShrink: 0,
+    },
+  },
+    React.createElement("div", { style: { flex: "1 1 auto", minWidth: 0 } },
+      React.createElement("div", { style: { fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase", color: info.color, fontWeight: 700 } },
+        info.label, view.paused ? " · pauze" : ""),
+      React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 8 } },
+        React.createElement("span", { style: { fontFamily: MONO, fontSize: 22, fontWeight: 700, color: view.paused ? "var(--muted)" : "var(--strong)" } }, time),
+        React.createElement("span", { style: { fontSize: 11, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis" } }, hint))),
+    React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" } }, buttons));
+}
